@@ -1,0 +1,7 @@
+services:
+  hero-squad:
+    build: .
+    image: gtkim8220/hero-squad:latest
+    ports:
+      - "8086:8080"
+    restart: unless-stopped

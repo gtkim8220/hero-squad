@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1320">
+<title>노바 가드 - 영웅 팀 도시 방어전</title>
+<style>
+  :root { --bg:#0b1320; --panel:#142033; --panel2:#1c2c45; --line:#2c4366; --text:#eef3fa; --dim:#93a7c2; --gold:#ffcf4a; --red:#ff5a5f; --green:#3fd38a; --cyan:#3fd8ff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--panel2); color:var(--text); border-radius:10px; padding:9px 16px; }
+  button:hover:not(:disabled) { filter:brightness(1.15); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.main { background:linear-gradient(#2f7de0,#2160b8); border-color:#4c95ee; font-weight:800; }
+  button.gold { background:linear-gradient(#e2a92a,#b9801a); border-color:#f3c450; color:#1b1300; font-weight:800; }
+  .money { color:var(--gold); font-weight:800; }
+  .muted { color:var(--dim); font-size:13px; }
+  #cv { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .screen { position:fixed; inset:0; display:none; z-index:20; }
+  .screen.on { display:flex; }
+
+  /* 시작 화면 */
+  #title { align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 25%, rgba(40,80,140,.85), rgba(6,10,18,.96) 70%); }
+  #title .box { width:min(520px,94vw); text-align:center; padding:24px; }
+  .logo { font-size:clamp(42px,9vw,72px); font-weight:900; letter-spacing:6px; background:linear-gradient(#fff,#7fd6ff 55%,#2f7de0); -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:0 0 30px rgba(63,216,255,.25); margin:0; }
+  .logo-sub { font-size:20px; font-weight:800; letter-spacing:4px; color:var(--gold); margin:4px 0 6px; }
+  #title p { color:var(--dim); margin:6px 0 22px; line-height:1.5; }
+  #title .btns { display:flex; flex-direction:column; gap:10px; align-items:center; }
+  #title .btns button { width:240px; font-size:18px; padding:13px; }
+  .help { margin-top:20px; font-size:13px; color:var(--dim); line-height:1.7; background:rgba(20,32,51,.7); border:1px solid var(--line); border-radius:12px; padding:12px 14px; text-align:left; }
+  .help b { color:var(--text); }
+
+  /* 영웅 고르기 */
+  #lobby { flex-direction:column; background:linear-gradient(#0d1a2c,#070c15); }
+  #lobby header { display:flex; align-items:center; gap:14px; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  #lobby header h2 { margin:0; font-size:22px; }
+  #lobby header .sp { flex:1; }
+  #heroGrid { flex:1; overflow:auto; padding:14px; display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; align-content:start; touch-action:pan-y; }
+  .card { background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; position:relative; }
+  .card.in { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset; }
+  .card.lock { opacity:.85; }
+  .card .top { display:flex; gap:10px; align-items:center; }
+  .card img { width:84px; height:84px; border-radius:12px; background:radial-gradient(#2a4166,#111b2b); flex:none; }
+  .card .nm { font-size:20px; font-weight:900; }
+  .card .role { font-size:13px; color:var(--cyan); font-weight:700; }
+  .card .ds { font-size:12.5px; color:var(--dim); line-height:1.45; }
+  .card ul { margin:0; padding-left:16px; font-size:12.5px; line-height:1.55; }
+  .card ul b { color:var(--gold); }
+  .card .up { display:flex; align-items:center; gap:6px; font-size:13px; }
+  .card .up span { flex:1; }
+  .card .up button { padding:5px 9px; font-size:12.5px; }
+  .card .slot { position:absolute; top:10px; right:10px; background:var(--gold); color:#1b1300; font-weight:900; border-radius:20px; padding:2px 9px; font-size:12px; }
+  #lobby footer { display:flex; gap:10px; align-items:center; padding:12px 16px; border-top:1px solid var(--line); flex-wrap:wrap; }
+  #lobby footer .sp { flex:1; }
+  #squadInfo { font-size:14px; color:var(--dim); }
+  #btnGo { font-size:20px; padding:12px 30px; }
+
+  /* 게임 화면 */
+  #hud { position:fixed; inset:0; z-index:10; pointer-events:none; display:none; }
+  #hud.on { display:block; }
+  #hud .pe { pointer-events:auto; }
+  #topbar { position:absolute; top:8px; left:50%; transform:translateX(-50%); display:flex; gap:8px; align-items:center; }
+  .pill { background:rgba(8,14,24,.72); border:1px solid rgba(120,160,220,.3); border-radius:20px; padding:5px 12px; font-size:14px; white-space:nowrap; }
+  .pill b { font-size:16px; }
+  #bPause { padding:4px 11px; border-radius:20px; background:rgba(8,14,24,.72); }
+  #bossBox { position:absolute; top:46px; left:50%; transform:translateX(-50%); width:min(560px,80vw); text-align:center; display:none; }
+  #bossBox.on { display:block; }
+  #bossName { font-weight:900; color:#ffb4b4; text-shadow:0 2px 4px #000; font-size:15px; }
+  .bossbar { height:14px; background:rgba(0,0,0,.6); border:1px solid #a33; border-radius:8px; overflow:hidden; margin-top:3px; }
+  .bossbar i { display:block; height:100%; width:100%; background:linear-gradient(#ff6a6a,#c22); transition:width .15s; }
+  #banner { position:absolute; top:28%; left:0; right:0; text-align:center; font-size:clamp(26px,5vw,46px); font-weight:900; text-shadow:0 3px 10px #000, 0 0 20px rgba(63,216,255,.4); opacity:0; transition:opacity .3s; }
+  #banner small { display:block; font-size:.45em; color:var(--gold); }
+  #team { position:absolute; left:10px; bottom:10px; display:flex; gap:8px; }
+  .tm { width:74px; background:rgba(8,14,24,.78); border:2px solid rgba(120,160,220,.35); border-radius:12px; padding:5px; text-align:center; position:relative; cursor:pointer; }
+  .tm.me { border-color:var(--gold); box-shadow:0 0 12px rgba(255,207,74,.45); }
+  .tm.dead { filter:grayscale(1) brightness(.6); }
+  .tm img { width:60px; height:60px; border-radius:8px; display:block; margin:0 auto; }
+  .tm .k { position:absolute; top:2px; left:5px; font-size:11px; font-weight:900; color:var(--gold); text-shadow:0 1px 2px #000; }
+  .tm .hb, .tm .ub { height:6px; background:#000a; border-radius:3px; overflow:hidden; margin-top:4px; }
+  .tm .hb i { display:block; height:100%; background:var(--green); }
+  .tm .ub i { display:block; height:100%; background:var(--cyan); }
+  .tm .ub.full i { background:var(--gold); }
+  .tm .rv { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-weight:900; font-size:18px; text-shadow:0 2px 4px #000; }
+  .tm.dead .rv { display:flex; }
+  #abil { position:absolute; right:12px; bottom:12px; display:grid; grid-template-columns:repeat(4,auto); gap:8px; align-items:end; }
+  .ab { width:74px; height:74px; border-radius:50%; background:rgba(8,14,24,.8); border:2px solid rgba(120,160,220,.45); position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:pointer; touch-action:none; }
+  .ab .n { font-size:11.5px; font-weight:800; line-height:1.15; padding:0 4px; z-index:2; }
+  .ab .k { font-size:11px; color:var(--gold); font-weight:900; z-index:2; }
+  .ab .cd { position:absolute; left:0; right:0; bottom:0; height:0; background:rgba(0,0,0,.65); z-index:1; }
+  .ab .t { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900; z-index:3; text-shadow:0 2px 3px #000; }
+  .ab.cding .n, .ab.cding .k { opacity:.25; }
+  #abAtk.cding .n, #abAtk.cding .k { opacity:1; }
+  #abAtk.cding .t { display:none; }
+  #abAtk .cd { display:none; }
+  #abUlt.ready { border-color:var(--gold); box-shadow:0 0 16px rgba(255,207,74,.75); animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 26px rgba(255,207,74,1); } }
+  #abAtk { width:88px; height:88px; }
+  #joy { position:absolute; left:0; bottom:0; width:45%; height:60%; display:none; }
+  #joyBase { position:absolute; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.25); display:none; }
+  #joyKnob { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.35); }
+  body.touch #joy { display:block; }
+  body.touch #team { bottom:auto; top:6px; left:8px; gap:5px; }
+  body.touch .tm { width:54px; padding:3px; }
+  body.touch .tm img { width:42px; height:42px; }
+  body.touch #topbar { left:auto; right:8px; transform:none; }
+  body.touch #bossBox { top:46px; left:auto; right:8px; transform:none; width:min(380px,45vw); }
+  @media (max-height:520px) {
+    .ab { width:58px; height:58px; } #abAtk { width:70px; height:70px; } .ab .n { font-size:10px; }
+    .tm { width:56px; padding:3px; } .tm img { width:44px; height:44px; }
+    .pill { font-size:12px; padding:3px 9px; } .pill b { font-size:13px; }
+    #banner { top:22%; }
+  }
+  #dmg { position:fixed; inset:0; pointer-events:none; z-index:9; overflow:hidden; }
+  .dn { position:absolute; font-weight:900; font-size:16px; text-shadow:0 2px 2px #000, 0 0 4px #000; white-space:nowrap; transform:translate(-50%,-50%); }
+  .dn.big { font-size:24px; }
+
+  /* 창 */
+  .modal { position:fixed; inset:0; z-index:30; background:rgba(3,6,12,.72); display:none; align-items:center; justify-content:center; }
+  .modal.on { display:flex; }
+  .modal .box { width:min(420px,92vw); background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; text-align:center; }
+  .modal h2 { margin:0 0 10px; font-size:28px; }
+  .modal .stats { font-size:16px; line-height:1.9; margin:10px 0 18px; }
+  .modal .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  #toast { position:fixed; left:50%; bottom:20%; transform:translateX(-50%); background:rgba(8,14,24,.9); border:1px solid var(--line); border-radius:12px; padding:10px 16px; z-index:40; opacity:0; transition:opacity .3s; pointer-events:none; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="dmg"></div>
+
+<div id="title" class="screen on">
+  <div class="box">
+    <h1 class="logo">NOVA GUARD</h1>
+    <div class="logo-sub">노바 가드</div>
+    <p>로봇 군단과 외계인이 도시를 공격합니다.<br>일곱 영웅으로 팀을 꾸려 도시를 지키세요!</p>
+    <div class="btns">
+      <button class="main" id="btnStart">영웅 고르기</button>
+      <button id="btnMute">소리 켜짐</button>
+    </div>
+    <div class="muted" style="margin-top:14px">⬡ 가진 크레딧 <span class="money" id="tCred">0</span> · 최고 웨이브 <b id="tBest">0</b></div>
+    <div class="help" id="helpPc">
+      <b>컴퓨터</b> · 이동 <b>WASD</b> · 조준 <b>마우스</b> · 공격 <b>왼쪽 클릭</b><br>
+      스킬 <b>Q</b> 또는 <b>오른쪽 클릭</b> · 궁극기 <b>R</b> · 대시 <b>Space</b><br>
+      영웅 바꾸기 <b>1~4</b> 또는 <b>Tab</b> · 멈춤 <b>Esc</b>
+    </div>
+    <div class="help" id="helpTouch" style="display:none">
+      <b>휴대폰</b> · 왼쪽 아래를 끌어서 <b>이동</b><br>
+      오른쪽 버튼: <b>공격 · 스킬 · 궁극기 · 대시</b> (가까운 적을 자동 조준)<br>
+      왼쪽 영웅 얼굴을 눌러 <b>영웅 바꾸기</b> · 가로 화면을 추천해요
+    </div>
+  </div>
+</div>
+
+<div id="lobby" class="screen">
+  <header>
+    <button id="btnBack">← 처음으로</button>
+    <h2>영웅 고르기</h2>
+    <span class="sp"></span>
+    <span>⬡ <span class="money" id="lCred">0</span> 크레딧</span>
+  </header>
+  <div id="heroGrid"></div>
+  <footer>
+    <span id="squadInfo">팀에 넣을 영웅을 최대 4명까지 고르세요. 첫 번째 영웅을 직접 조종합니다.</span>
+    <span class="sp"></span>
+    <button class="gold" id="btnGo">출격!</button>
+  </footer>
+</div>
+
+<div id="hud">
+  <div id="topbar">
+    <div class="pill">웨이브 <b id="hWave">1</b></div>
+    <div class="pill">남은 적 <b id="hLeft">0</b></div>
+    <div class="pill">점수 <b id="hScore">0</b></div>
+    <div class="pill">⬡ <b class="money" id="hCred">0</b></div>
+    <button id="bPause" class="pe">⏸</button>
+  </div>
+  <div id="bossBox"><div id="bossName"></div><div class="bossbar"><i id="bossBar"></i></div></div>
+  <div id="banner"></div>
+  <div id="joy" class="pe"><div id="joyBase"><div id="joyKnob"></div></div></div>
+  <div id="team" class="pe"></div>
+  <div id="abil" class="pe">
+    <div class="ab" id="abDash"><span class="k">Space</span><span class="n">대시</span><i class="cd"></i><span class="t"></span></div>
+    <div class="ab" id="abUlt"><span class="k">R</span><span class="n">궁극기</span><i class="cd"></i><span class="t"></span></div>
+    <div class="ab" id="abSkill"><span class="k">Q</span><span class="n">스킬</span><i class="cd"></i><span class="t"></span></div>
+    <div class="ab" id="abAtk"><span class="k">클릭</span><span class="n">공격</span><i class="cd"></i><span class="t"></span></div>
+  </div>
+</div>
+
+<div class="modal" id="pause">
+  <div class="box">
+    <h2>잠깐 멈춤</h2>
+    <div class="btns" style="flex-direction:column;align-items:center">
+      <button class="main" id="btnResume" style="width:220px">계속하기</button>
+      <button id="btnMute2" style="width:220px">소리 켜짐</button>
+      <button id="btnQuit" style="width:220px">그만하고 나가기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="over">
+  <div class="box">
+    <h2 id="overTitle">도시를 지켜 냈어요!</h2>
+    <div class="stats" id="overStats"></div>
+    <div class="btns">
+      <button class="main" id="btnAgain">다시 출격</button>
+      <button id="btnLobby">영웅 고르기</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

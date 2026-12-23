@@ -1,0 +1,8 @@
+{
+  "name": "hero-squad",
+  "version": "1.0.0",
+  "private": true,
+  "description": "노바 가드 - 영웅 팀으로 도시를 지키는 3D 액션 게임",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" }
+}
